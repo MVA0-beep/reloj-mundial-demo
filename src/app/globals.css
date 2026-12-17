@@ -1,26 +1,93 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #050d20;
+  --foreground: #f5f7ff;
+  --muted: #b5bfd4;
+  --gold: #f5c65b;
+  --line: #33435f;
 }
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans), sans-serif; }
+::selection { color: var(--background); background: var(--gold); }
+html { scrollbar-color: var(--line) var(--background); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
+.observatory { width: min(1280px, 100% - 96px); margin: 0 auto; padding: 40px 0 24px; }
+.page-header { min-height: 240px; display: flex; flex-direction: column; justify-content: center; position: relative; isolation: isolate; border-bottom: 1px solid var(--line); }
+.page-header::before { content: ""; position: absolute; inset: -40px -20px 0; z-index: -1; background: url('/observatory.webp') right center / cover no-repeat; }
+.page-header h1 { font-size: clamp(40px, 5.5vw, 76px); font-weight: 650; line-height: 1.06; letter-spacing: -.04em; margin: 0 0 18px; }
+.page-header p { font-size: clamp(16px, 2vw, 25px); color: var(--muted); margin: 0; }
+.clock-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 30px; gap: 12px; }
+.live-status { display: flex; align-items: center; gap: 10px; color: var(--foreground); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.format-control { display: flex; border: 1px solid #68758c; border-radius: 30px; padding: 3px; }
+.format-control button { color: var(--muted); border: none; border-radius: 25px; background: transparent; min-width: 76px; min-height: 44px; font-size: 15px; transition: color .15s, background .15s; }
+.format-control button:hover { color: var(--foreground); background: #1b2941; }
+.format-control button[aria-pressed="true"] { color: #111b2c; background: var(--gold); font-weight: 650; }
+.city-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.city-card { display: grid; grid-template-areas: "heading" "digital" "analog" "offset"; justify-items: center; padding: 4px 26px 16px; min-width: 0; border-right: 1px solid var(--line); }
+.city-card:first-child { padding-left: 0; }
+.city-card:last-child { border-right: 0; padding-right: 0; }
+.city-heading { grid-area: heading; display: flex; align-items: center; gap: 12px; justify-self: start; margin: 0 0 24px; }
+.city-heading h2 { font-size: clamp(24px, 2.7vw, 36px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; margin: 0 0 4px; }
+.city-heading p { margin: 0; color: var(--muted); font-size: 16px; }
+.day-icon { width: 40px; height: 40px; flex-shrink: 0; color: var(--gold); }
+.digital-block { grid-area: digital; text-align: center; width: 100%; }
+.digital-time { display: block; font-size: clamp(38px, 4.5vw, 64px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.04em; white-space: nowrap; line-height: 1.12; }
+.seconds { font-size: .68em; color: #d1d8e7; font-weight: 450; }
+.period { display: block; height: 20px; font-size: 12px; color: var(--gold); margin-top: 2px; }
+.city-date { margin: 6px 0 30px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+.analog-wrap { grid-area: analog; width: min(100%, 258px); }
+.analog-clock { width: 100%; height: auto; display: block; }
+.analog-clock text { font-size: 12px; fill: var(--foreground); font-weight: 450; }
+.is-loading { opacity: .25; }
+.utc-offset { grid-area: offset; border: 1px solid #62718b; border-radius: 20px; font-size: 12px; letter-spacing: .04em; padding: 5px 15px; margin-top: 26px; white-space: nowrap; }
+.page-footer { margin-top: 42px; border-top: 1px solid var(--line); padding-top: 25px; text-align: center; }
+.footer-star { color: var(--gold); font-size: 15px; }
+.page-footer p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.footer-note { color: #8e9bb4; font-size: 11px; }
+noscript { display: block; text-align: center; padding: 20px; }
+@media (min-width: 1500px) { .observatory { padding-top: 60px; } .page-header { min-height: 260px; } }
+@media (max-width: 760px) {
+  .observatory { width: min(560px, 100% - 32px); padding: 20px 0 24px; }
+  .page-header { min-height: 172px; justify-content: flex-start; padding-top: 23px; }
+  .page-header::before { inset: -20px -16px 0; background-size: auto 100%; background-position: right bottom; opacity: .75; }
+  .page-header h1 { font-size: clamp(32px, 8.5vw, 46px); margin-bottom: 10px; }
+  .page-header p { font-size: 14px; max-width: 215px; line-height: 1.5; }
+  .clock-toolbar { padding: 18px 0; }
+  .live-status { font-size: 10px; letter-spacing: .1em; gap: 8px; }
+  .format-control { padding: 2px; }
+  .format-control button { min-width: 60px; min-height: 44px; font-size: 14px; }
+  .city-grid { grid-template-columns: 1fr; gap: 16px; }
+  .city-card, .city-card:first-child, .city-card:last-child {
+    padding: 20px; border: 1px solid #425675; border-radius: 16px; background: #0b152a;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-areas: "heading offset" "digital analog"; column-gap: 8px; row-gap: 22px; align-items: center;
   }
+  .city-heading { margin: 0; gap: 8px; }
+  .city-heading h2 { font-size: 23px; }
+  .city-heading p { font-size: 12px; }
+  .day-icon { width: 28px; height: 28px; }
+  .utc-offset { margin: 0; justify-self: end; font-size: 10px; padding: 4px 10px; }
+  .digital-block { text-align: left; }
+  .digital-time { font-size: clamp(29px, 8.1vw, 45px); }
+  .seconds { font-size: .62em; }
+  .period { font-size: 10px; height: 14px; }
+  .city-date { font-size: 10px; margin: 2px 0 0; letter-spacing: .09em; }
+  .analog-wrap { width: 100px; }
+  .page-footer { margin-top: 28px; padding-top: 18px; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (max-width: 360px) {
+  .city-card, .city-card:first-child, .city-card:last-child { padding: 16px 12px; grid-template-columns: minmax(0, 1fr) 86px; }
+  .city-heading h2 { font-size: 21px; }
+  .analog-wrap { width: 86px; }
 }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
