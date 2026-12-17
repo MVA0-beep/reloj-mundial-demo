@@ -92,7 +92,7 @@ export default function WorldClock() {
             <DayIcon day={now ? day : true} />
             <div><h2>{city.name}</h2><p>{city.country}</p></div>
           </div>
-          <span className="utc-offset">{now ? offset : "UTC —"}</span>
+          <span className="utc-offset">{now ? offset : "UTC"}</span>
           <div className="digital-block">
             <time className="digital-time" dateTime={now?.toISOString()} aria-label={now ? `${city.name}: ${city.clock.format(now)}` : `Cargando hora de ${city.name}`}>
               {now ? `${pad(format === 12 ? hour % 12 || 12 : hour)}:${pad(minute)}` : "--:--"}<span className="seconds">:{now ? pad(second) : "--"}</span>
