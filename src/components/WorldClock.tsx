@@ -1,128 +1,110 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-type City = { name: string; country: string; timeZone: string };
-
-const CITIES: City[] = [
-  { name: "New York", country: "Estados Unidos", timeZone: "America/New_York" },
+const CITIES = [
+  { name: "Nueva York", country: "Estados Unidos", timeZone: "America/New_York" },
   { name: "París", country: "Francia", timeZone: "Europe/Paris" },
   { name: "Seúl", country: "Corea del Sur", timeZone: "Asia/Seoul" },
-];
+].map((city) => ({
+  ...city,
+  clock: new Intl.DateTimeFormat("en-GB", {
+    timeZone: city.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }),
+  date: new Intl.DateTimeFormat("es", {
+    timeZone: city.timeZone, day: "2-digit", month: "short", year: "numeric",
+  }),
+  offset: new Intl.DateTimeFormat("en", { timeZone: city.timeZone, timeZoneName: "shortOffset" }),
+}));
 
-function parts(now: Date, timeZone: string) {
-  const get = (opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("es", { timeZone, ...opts }).format(now);
-  const hms = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  })
-    .format(now)
-    .split(":")
-    .map(Number);
-  const hour = Number(hms[0]);
-  return {
-    time: hms.map((n) => String(n).padStart(2, "0")).join(":"),
-    hour,
-    seconds: hms[2],
-    minutes: hms[1],
-    date: get({ weekday: "long", day: "numeric", month: "long" }),
-    offset:
-      new Intl.DateTimeFormat("es", { timeZone, timeZoneName: "shortOffset" })
-        .formatToParts(now)
-        .find((p) => p.type === "timeZoneName")?.value ?? "",
-  };
+function DayIcon({ day }: { day: boolean }) {
+  return (
+    <svg viewBox="0 0 32 32" className="day-icon" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      {day ? <>
+        <circle cx="16" cy="16" r="6" fill="currentColor" stroke="none" />
+        {Array.from({ length: 8 }, (_, i) => <path key={i} d="M16 2v4" strokeLinecap="round" transform={`rotate(${i * 45} 16 16)`} />)}
+      </> : <path d="M25 22A12 12 0 0 1 12 3a12 12 0 1 0 13 19Z" fill="currentColor" stroke="none" />}
+    </svg>
+  );
 }
 
-function Analog({ hour, minutes, seconds }: { hour: number; minutes: number; seconds: number }) {
-  const h = ((hour % 12) + minutes / 60) * 30;
-  const m = (minutes + seconds / 60) * 6;
-  const s = seconds * 6;
-  const hand = (deg: number, len: number, w: number, cls: string) => (
-    <line
-      x1="50"
-      y1="50"
-      x2="50"
-      y2={50 - len}
-      strokeWidth={w}
-      strokeLinecap="round"
-      className={cls}
-      transform={`rotate(${deg} 50 50)`}
-    />
+function Analog({ hour, minute, second }: { hour: number; minute: number; second: number }) {
+  const hand = (angle: number, length: number, width: number, accent = false) => (
+    <line x1="100" y1="100" x2="100" y2={100 - length} stroke={accent ? "var(--gold)" : "var(--foreground)"}
+      strokeWidth={width} strokeLinecap="round" transform={`rotate(${angle} 100 100)`} />
   );
   return (
-    <svg viewBox="0 0 100 100" className="h-28 w-28" aria-hidden>
-      <circle cx="50" cy="50" r="47" className="fill-none stroke-current opacity-30" strokeWidth="2" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <line
-          key={i}
-          x1="50"
-          y1="7"
-          x2="50"
-          y2={i % 3 === 0 ? 14 : 11}
-          strokeWidth={i % 3 === 0 ? 2.5 : 1.5}
-          className="stroke-current opacity-60"
-          transform={`rotate(${i * 30} 50 50)`}
-        />
+    <svg viewBox="0 0 200 200" className="analog-clock" aria-hidden="true">
+      <circle cx="100" cy="100" r="97" fill="none" stroke="var(--gold)" strokeWidth="1" />
+      {Array.from({ length: 60 }, (_, i) => (
+        <line key={i} x1="100" y1="9" x2="100" y2={i % 5 === 0 ? 18 : 13}
+          stroke="var(--gold)" strokeWidth={i % 5 === 0 ? 1.5 : 0.7} opacity={i % 5 === 0 ? 1 : 0.65}
+          transform={`rotate(${i * 6} 100 100)`} />
       ))}
-      {hand(h, 24, 3.5, "stroke-current")}
-      {hand(m, 34, 2.5, "stroke-current")}
-      {hand(s, 38, 1, "stroke-rose-500")}
-      <circle cx="50" cy="50" r="2.5" className="fill-rose-500" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const angle = (i + 1) * Math.PI / 6;
+        return <text key={i} x={(100 + 72 * Math.sin(angle)).toFixed(3)} y={(100 - 72 * Math.cos(angle)).toFixed(3)} dy=".35em" textAnchor="middle">{i + 1}</text>;
+      })}
+      {hand(((hour % 12) + minute / 60) * 30, 47, 4.5)}
+      {hand((minute + second / 60) * 6, 68, 3)}
+      {hand(second * 6, 80, 1.3, true)}
+      <circle cx="100" cy="100" r="4.5" fill="var(--background)" stroke="var(--gold)" strokeWidth="2" />
     </svg>
   );
 }
 
 let tick = 0;
-function subscribe(cb: () => void) {
-  const id = setInterval(() => {
-    tick = Date.now();
-    cb();
-  }, 1000);
-  return () => clearInterval(id);
+function subscribe(onChange: () => void) {
+  const update = () => { tick = Date.now(); onChange(); };
+  const timer = window.setInterval(update, 1000);
+  window.addEventListener("focus", update);
+  document.addEventListener("visibilitychange", update);
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener("focus", update);
+    document.removeEventListener("visibilitychange", update);
+  };
 }
-// En el cliente lee la hora actual; en el servidor devuelve 0 (sin hora) para evitar desajustes de hidratación.
 const getSnapshot = () => (tick ||= Date.now());
 const getServerSnapshot = () => 0;
+const pad = (value: number) => String(value).padStart(2, "0");
 
 export default function WorldClock() {
-  const ts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const now = ts ? new Date(ts) : null;
+  const timestamp = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [format, setFormat] = useState<12 | 24>(24);
+  const now = timestamp ? new Date(timestamp) : null;
 
-  return (
-    <ul className="grid w-full max-w-5xl gap-6 sm:grid-cols-3">
+  return <section aria-label="Hora mundial">
+    <div className="clock-toolbar">
+      <span className="live-status"><span className="live-dot" />{now ? "En vivo" : "Sincronizando"}</span>
+      <div className="format-control" role="group" aria-label="Formato de hora">
+        {([12, 24] as const).map((value) => <button key={value} type="button" aria-pressed={format === value}
+          onClick={() => setFormat(value)}>{value} h</button>)}
+      </div>
+    </div>
+    <ul className="city-grid">
       {CITIES.map((city) => {
-        const p = now ? parts(now, city.timeZone) : null;
-        const isDay = p ? p.hour >= 6 && p.hour < 20 : true;
-        return (
-          <li
-            key={city.timeZone}
-            className="flex flex-col items-center gap-4 rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-8 text-center"
-          >
-            <div>
-              <h2 className="text-2xl font-semibold">{city.name}</h2>
-              <p className="text-sm opacity-60">{city.country}</p>
-            </div>
-            {p ? (
-              <>
-                <Analog hour={p.hour} minutes={p.minutes} seconds={p.seconds} />
-                <p className="font-mono text-4xl tabular-nums tracking-tight" suppressHydrationWarning>
-                  {p.time}
-                </p>
-                <p className="text-sm capitalize opacity-70">{p.date}</p>
-                <p className="text-xs opacity-50">
-                  {isDay ? "☀️ Día" : "🌙 Noche"} · {p.offset}
-                </p>
-              </>
-            ) : (
-              <div className="h-[212px]" aria-hidden />
-            )}
-          </li>
-        );
+        const [hour, minute, second] = now ? city.clock.format(now).split(":").map(Number) : [0, 0, 0];
+        const day = hour >= 6 && hour < 20;
+        const offset = now ? city.offset.formatToParts(now).find((part) => part.type === "timeZoneName")?.value.replace("GMT", "UTC").replace("-", "−") : "UTC";
+        return <li className="city-card" key={city.timeZone}>
+          <div className="city-heading">
+            <DayIcon day={now ? day : true} />
+            <div><h2>{city.name}</h2><p>{city.country}</p></div>
+          </div>
+          <span className="utc-offset">{now ? offset : "UTC —"}</span>
+          <div className="digital-block">
+            <time className="digital-time" dateTime={now?.toISOString()} aria-label={now ? `${city.name}: ${city.clock.format(now)}` : `Cargando hora de ${city.name}`}>
+              {now ? `${pad(format === 12 ? hour % 12 || 12 : hour)}:${pad(minute)}` : "--:--"}<span className="seconds">:{now ? pad(second) : "--"}</span>
+            </time>
+            <span className="period">{format === 12 && now ? (hour < 12 ? "a. m." : "p. m.") : "\u00a0"}</span>
+            <p className="city-date">{now ? city.date.format(now).replaceAll(".", "") : "Cargando fecha"}</p>
+          </div>
+          <div className={`analog-wrap${now ? "" : " is-loading"}`}>
+            <Analog hour={hour} minute={minute} second={second} />
+          </div>
+        </li>;
       })}
     </ul>
-  );
+  </section>;
 }
