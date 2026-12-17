@@ -50,10 +50,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
 .analog-clock text { font-size: 12px; fill: var(--foreground); font-weight: 450; }
 .is-loading { opacity: .25; }
 .utc-offset { grid-area: offset; border: 1px solid #62718b; border-radius: 20px; font-size: 12px; letter-spacing: .04em; padding: 5px 15px; margin-top: 26px; white-space: nowrap; }
-.page-footer { margin-top: 42px; border-top: 1px solid var(--line); padding-top: 25px; text-align: center; }
-.footer-star { color: var(--gold); font-size: 15px; }
-.page-footer p { margin: 8px 0; color: var(--muted); font-size: 13px; }
-.footer-note { color: #8e9bb4; font-size: 11px; }
 noscript { display: block; text-align: center; padding: 20px; }
 @media (min-width: 1500px) { .observatory { padding-top: 60px; } .page-header { min-height: 260px; } }
 @media (max-width: 760px) {
@@ -83,7 +79,6 @@ noscript { display: block; text-align: center; padding: 20px; }
   .period { font-size: 10px; height: 14px; }
   .city-date { font-size: 10px; margin: 2px 0 0; letter-spacing: .09em; }
   .analog-wrap { width: 100px; }
-  .page-footer { margin-top: 28px; padding-top: 18px; }
 }
 @media (max-width: 360px) {
   .city-card, .city-card:first-child, .city-card:last-child { padding: 16px 12px; grid-template-columns: minmax(0, 1fr) 86px; }

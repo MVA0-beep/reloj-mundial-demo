@@ -12,9 +12,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://reloj-mundial-demo.pages.dev";
+const title = "Reloj mundial: hora en Nueva York, París y Seúl";
+const description =
+  "Consulta la hora actual en Nueva York, París y Seúl, con reloj digital y analógico y formato de 12 o 24 horas.";
+
 export const metadata: Metadata = {
-  title: "Reloj mundial",
-  description: "Hora actual en New York, París y Seúl",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Reloj mundial",
+    locale: "es",
+    title,
+    description,
+  },
+  twitter: { card: "summary", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
